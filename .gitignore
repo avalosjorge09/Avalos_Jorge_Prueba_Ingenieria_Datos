@@ -1,0 +1,15 @@
+# Entorno virtual
+.venv/
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+
+# Variables de entorno y credenciales
+.env
+
+# Archivos propios de macOS
+.DS_Store
+
+# Configuración local de VS Code
+.vscode/

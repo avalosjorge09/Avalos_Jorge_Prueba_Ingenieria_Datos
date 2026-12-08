@@ -6,28 +6,63 @@ from src.transformacion import (
     transformar_sujetos,
     transformar_relacionados
 )
-from src.carga import cargar_datos
+from src.carga import cargar_datos, conectar_bd
+
 from src.control import (
     configurar_logging,
-    guardar_rechazados
+    guardar_rechazados,
+    iniciar_bitacora, 
+    finalizar_bitacora
 )
 
 def main():
 
     configurar_logging()
 
+    conexion_control = None
+    ejecuciones = {}
+
+    archivos = {
+        "ONU": None,
+        "OFAC": None
+    }
+
+    entradas = {
+        "ONU": 0,
+        "OFAC": 0
+    }
+
+    cargados = Counter()
+    descartados = Counter()
+    duplicados = Counter()
+
     try:
 
         logging.info("Inicio proceso ETL\n")
 
-        # Extraccion
+        conexion_control = conectar_bd()
+
+        for fuente in ["ONU", "OFAC"]:
+            ejecuciones[fuente] = iniciar_bitacora(
+                conexion_control,
+                fuente
+            )
+
+        # Extraccion ONU
         individuos, entidades, archivo_onu = extraer_onu()
+
+        entradas["ONU"] = len(individuos) + len(entidades)
+        archivos["ONU"] = str(archivo_onu)
 
         logging.info("Extracion ONU exitosa")
         logging.info("Individuos: %s", len(individuos))
         logging.info("Entidades: %s", len(entidades))
 
+        # Extraccion ONU
         registros, archivo_ofac = extraer_ofac()
+
+        entradas["OFAC"] = len(registros)
+        archivos["OFAC"] = str(archivo_ofac)
 
         logging.info("\nExtracion OFAC exitosa")
         logging.info("Registros OFAC: %s", len(registros))
@@ -90,6 +125,17 @@ def main():
 
         guardar_rechazados(rechazados,"sujetos_rechazados")
         guardar_rechazados(rechazos_relacionados,"elementos_rechazados")
+
+        for registro in rechazados:
+
+            fuente = registro["fuente"]
+
+            if "DUPLICADO" in registro["motivo"].upper():
+                duplicados[fuente] += 1
+
+        else:
+            descartados[fuente] += 1
+
         # Carga
         logging.info("\nIniicar carga de datos en postgreSQL")
         
@@ -98,13 +144,68 @@ def main():
             relacionados
         )
 
+        cargados = Counter(
+            sujeto["fuente"]
+            for sujeto in sujetos
+        )
+
+        for fuente, id_ejecucion in ejecuciones.items():
+
+            finalizar_bitacora(
+                conexion_control,
+                id_ejecucion,
+                "EXITOSO",
+                archivos[fuente],
+                entradas[fuente],
+                cargados[fuente],
+                descartados[fuente],
+                duplicados[fuente],
+                "Carga finalizada correctamente"
+            )
+
         logging.info("Proceso ETL finalizado con exito :)")
 
 
     except Exception as error:
 
-        logging.exception("Error en el proceso: %s", error)
+        logging.exception(
+        "Error en el proceso ETL: %s",
+        error
+    )
+
+        if conexion_control is not None:
+
+            conexion_control.rollback()
+
+            for fuente, id_ejecucion in ejecuciones.items():
+
+                try:
+
+                    finalizar_bitacora(
+                        conexion_control,
+                        id_ejecucion,
+                        "ERROR",
+                        archivos[fuente],
+                        entradas[fuente],
+                        cargados[fuente],
+                        descartados[fuente],
+                        duplicados[fuente],
+                        str(error)
+                    )
+
+                except Exception:
+
+                    conexion_control.rollback()
+
+                    logging.exception(
+                        "No se pudo actualizar la bitácora"
+                    )
+
         raise
+    
+    finally:
+        if conexion_control is not None:
+            conexion_control.close()
 
 if __name__ == "__main__":
     main()

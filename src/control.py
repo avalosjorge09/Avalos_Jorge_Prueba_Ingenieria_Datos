@@ -29,7 +29,7 @@ def guardar_rechazados(registros, nombre):
     if not registros:
         return None
 
-    carpeta = Path("data/rejected")
+    carpeta = Path("data/rejects")
 
     carpeta.mkdir(
         parents=True,

@@ -492,3 +492,114 @@ def validar_relacionados(datos, tabla):
         ])
 
     return False
+
+def transformar_relacionados(
+    individuos,
+    entidades,
+    registros_ofac,
+    sujetos
+):
+
+    claves_validas = {
+        (sujeto["fuente"], sujeto["id_origen"])
+        for sujeto in sujetos
+    }
+
+    resultados = {
+        "alias": [],
+        "direcciones": [],
+        "nacionalidades": [],
+        "fechas_nacimiento": [],
+        "programas": []
+    }
+
+    rechazados = []
+    procesados = set()
+
+    grupos = [
+        ("ONU", individuos),
+        ("ONU", entidades),
+        ("OFAC", registros_ofac)
+    ]
+
+    for fuente, registros in grupos:
+
+        for registro in registros:
+
+            campo_id = "DATAID" if fuente == "ONU" else "uid"
+
+            id_origen = obtener_texto(registro, campo_id)
+
+            clave = (fuente, id_origen)
+
+            if fuente == "ONU":
+                candidato = transformar_sujeto_onu(
+                    registro, registro.tag
+                )
+            else:
+                candidato = transformar_sujeto_ofac(registro)
+
+            if validar_sujeto(candidato):
+                continue
+
+            if clave not in claves_validas:
+                continue
+
+            if clave in procesados:
+                continue
+
+            procesados.add(clave)
+
+            relacionados = {
+                "alias": transformar_alias(registro, fuente),
+                "direcciones": transformar_direcciones(
+                    registro, fuente
+                ),
+                "nacionalidades": transformar_nacionalidades(
+                    registro, fuente
+                ),
+                "fechas_nacimiento":
+                    transformar_fechas_nacimiento(
+                        registro, fuente
+                    ),
+                "programas": transformar_programas(
+                    registro, fuente
+                )
+            }
+
+            for tabla, elementos in relacionados.items():
+
+                vistos = set()
+
+                for datos in elementos:
+
+                    firma = tuple(datos.items())
+
+                    if not validar_relacionados(datos, tabla):
+                        motivo = "Elemento vacío o inválido"
+
+                    elif firma in vistos:
+                        motivo = "Elemento duplicado"
+
+                    else:
+                        motivo = None
+
+                    if motivo:
+
+                        rechazados.append({
+                            "fuente": fuente,
+                            "id_origen": id_origen,
+                            "tabla": tabla,
+                            "motivo": motivo
+                        })
+
+                        continue
+
+                    vistos.add(firma)
+
+                    datos["fuente"] = fuente
+                    datos["id_sujeto_origen"] = id_origen
+
+                    resultados[tabla].append(datos)
+
+    return resultados, rechazados

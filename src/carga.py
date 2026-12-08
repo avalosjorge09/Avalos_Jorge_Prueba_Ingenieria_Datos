@@ -76,4 +76,19 @@ def cargar_sujetos(cursor, sujetos):
 
     print("Sujetos procesados:", len(sujetos))
 
+
+def obtener_ids_sujetos(cursor):
+
+    cursor.execute("""
+        SELECT id, fuente, id_origen
+        FROM sujetos
+    """)
+
+    identificadores = {}
+
+    for id_sujeto, fuente, id_origen in cursor.fetchall():
+
+        identificadores[(fuente, id_origen)] = id_sujeto
+
+    return identificadores
                         

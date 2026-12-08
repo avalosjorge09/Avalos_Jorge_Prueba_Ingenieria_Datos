@@ -360,3 +360,75 @@ def transformar_nacionalidades(registro, fuente):
             })
 
     return resultados
+
+def convertir_anio(valor):
+    valor = limpiar_texto(valor)
+
+    if valor and valor.isdigit() and len(valor) == 4:
+        anio = int(valor)
+
+        if 1 <= anio <= datetime.now().year:
+            return anio
+        
+    return None
+
+def transformar_fechas_nacimiento(registro, fuente):
+
+    resultados = []
+
+    if fuente == "ONU":
+
+        for elemento in registro.findall(
+            "INDIVIDUAL_DATE_OF_BIRTH"
+        ):
+
+            fecha = obtener_texto(elemento, "DATE")
+            anio = obtener_texto(elemento, "YEAR")
+            desde = obtener_texto(elemento, "FROM_YEAR")
+            hasta = obtener_texto(elemento, "TO_YEAR")
+
+            resultados.append({
+                "fecha_original": unir_nombres(
+                    fecha, anio, desde, hasta
+                ),
+                "fecha_exacta": convertir_fecha(fecha),
+                "anio": convertir_anio(anio),
+                "desde_anio": convertir_anio(desde),
+                "hasta_anio": convertir_anio(hasta),
+                "tipo_fecha": obtener_texto(
+                    elemento, "TYPE_OF_DATE"
+                ),
+                "notas": obtener_texto(elemento, "NOTE")
+            })
+
+    else:
+
+        for elemento in registro.findall(
+            "dateOfBirthList/dateOfBirthItem"
+        ):
+
+            fecha = obtener_texto(elemento, "dateOfBirth")
+
+            fecha_exacta = convertir_fecha(fecha)
+            anio = convertir_anio(fecha)
+
+            if fecha_exacta:
+                tipo = "EXACTA"
+
+            elif anio:
+                tipo = "ANIO"
+
+            else:
+                tipo = "NO_INTERPRETADA"
+
+            resultados.append({
+                "fecha_original": fecha,
+                "fecha_exacta": fecha_exacta,
+                "anio": anio,
+                "desde_anio": None,
+                "hasta_anio": None,
+                "tipo_fecha": tipo,
+                "notas": None
+            })
+
+    return resultados

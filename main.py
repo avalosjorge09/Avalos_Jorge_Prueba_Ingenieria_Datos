@@ -18,6 +18,7 @@ from src.control import (
 from src.notificacion import enviar_correo
 from datetime import datetime
 from html import escape
+from src.exportacion import exportar_datos
 
 def main():
 
@@ -174,6 +175,15 @@ def main():
                 duplicados[fuente],
                 "Carga finalizada correctamente"
             )
+
+        cargar_datos(
+            sujetos,
+            relacionados
+        )
+
+        logging.info("Iniciando exportacion CSV")
+        exportar_datos(sujetos, relacionados)
+        logging.info("EXportacion Finalizada")
         
         logging.info("Proceso ETL finalizado con exito :)")
         

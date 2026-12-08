@@ -14,8 +14,9 @@ __pycache__/
 # Configuración local de VS Code
 .vscode/
 
-# omitir archivos
+# omitir archivos generados durante la ejecucion
 .env
 logs/*.log
 data/raw/*.xml
+data/output/*.csv
 data/rejects/*.csv

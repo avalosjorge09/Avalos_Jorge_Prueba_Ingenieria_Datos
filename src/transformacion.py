@@ -224,3 +224,45 @@ def transformar_sujetos(individuos, entidades, registros_ofac):
             validos.append(sujeto)
 
     return validos, rechazados
+
+def transformar_alias(registro, fuente):
+
+    resultados = []
+
+    if fuente == "ONU":
+
+        ruta = "INDIVIDUAL_ALIAS"
+
+        if registro.tag == "ENTITY":
+            ruta = "ENTITY_ALIAS"
+
+        for elemento in registro.findall(ruta):
+
+            resultados.append({
+                "id_origen": None,
+                "nombre_alias": normalizar_nombre(
+                    obtener_texto(elemento, "ALIAS_NAME")
+                ),
+                "tipo_alias": None,
+                "calidad": obtener_texto(elemento, "QUALITY"),
+                "notas": obtener_texto(elemento, "NOTE")
+            })
+
+    else:
+
+        for elemento in registro.findall("akaList/aka"):
+
+            nombre = unir_nombres(
+                obtener_texto(elemento, "firstName"),
+                obtener_texto(elemento, "lastName")
+            )
+
+            resultados.append({
+                "id_origen": obtener_texto(elemento, "uid"),
+                "nombre_alias": normalizar_nombre(nombre),
+                "tipo_alias": obtener_texto(elemento, "type"),
+                "calidad": obtener_texto(elemento, "category"),
+                "notas": None
+            })
+
+    return resultados

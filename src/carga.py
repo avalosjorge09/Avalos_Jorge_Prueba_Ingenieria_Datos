@@ -105,4 +105,24 @@ def limpiar_tablas(cursor):
         RESTART IDENTITY
     """)
 
-    print("Tablas preparadas para la carga")
+    print("Tablas limpias para la carga")
+
+
+def asignar_ids(registros, identificadores):
+
+    resultado = []
+
+    for registro in registros:
+
+        clave = (
+            registro["fuente"],
+            registro["id_sujeto_origen"]
+        )
+
+        nuevo_registro = registro.copy()
+
+        nuevo_registro["sujeto_id"] = identificadores[clave]
+
+        resultado.append(nuevo_registro)
+
+    return resultado

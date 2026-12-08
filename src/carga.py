@@ -126,3 +126,120 @@ def asignar_ids(registros, identificadores):
         resultado.append(nuevo_registro)
 
     return resultado
+
+def cargar_alias(cursor, registros):
+
+    consulta = """
+        INSERT INTO alias (
+            sujeto_id,
+            id_origen,
+            nombre_alias,
+            tipo_alias,
+            calidad,
+            notas
+        )
+        VALUES (
+            %(sujeto_id)s,
+            %(id_origen)s,
+            %(nombre_alias)s,
+            %(tipo_alias)s,
+            %(calidad)s,
+            %(notas)s
+        )
+    """
+
+    cursor.executemany(consulta, registros)
+
+    print("Alias cargados:", len(registros))
+
+def cargar_direcciones(cursor, registros):
+
+    consulta = """
+        INSERT INTO direcciones (
+            sujeto_id,
+            pais,
+            ciudad,
+            estado_provincia,
+            direccion,
+            codigo_postal,
+            notas
+        )
+        VALUES (
+            %(sujeto_id)s,
+            %(pais)s,
+            %(ciudad)s,
+            %(estado_provincia)s,
+            %(direccion)s,
+            %(codigo_postal)s,
+            %(notas)s
+        )
+    """
+
+    cursor.executemany(consulta, registros)
+
+    print("Direcciones cargadas:", len(registros))
+
+def cargar_nacionalidades(cursor, registros):
+
+    consulta = """
+        INSERT INTO nacionalidades (
+            sujeto_id,
+            pais,
+            tipo_relacion
+        )
+        VALUES (
+            %(sujeto_id)s,
+            %(pais)s,
+            %(tipo_relacion)s
+        )
+    """
+
+    cursor.executemany(consulta, registros)
+
+    print("Nacionalidades cargadas:", len(registros))
+
+def cargar_fechas_nacimiento(cursor, registros):
+
+    consulta = """
+        INSERT INTO fechas_nacimiento (
+            sujeto_id,
+            fecha_original,
+            fecha_exacta,
+            anio,
+            desde_anio,
+            hasta_anio,
+            tipo_fecha,
+            notas
+        )
+        VALUES (
+            %(sujeto_id)s,
+            %(fecha_original)s,
+            %(fecha_exacta)s,
+            %(anio)s,
+            %(desde_anio)s,
+            %(hasta_anio)s,
+            %(tipo_fecha)s,
+            %(notas)s
+        )
+    """
+
+    cursor.executemany(consulta, registros)
+
+    print("Fechas de nacimiento cargadas:", len(registros))
+
+def cargar_programas(cursor, registros):
+
+    consulta = """
+        INSERT INTO programas (
+            sujeto_id,
+            programa
+        )
+        VALUES (
+            %(sujeto_id)s,
+            %(programa)s
+        )
+    """
+
+    cursor.executemany(consulta, registros)
+
+    print("Programas cargados:", len(registros))

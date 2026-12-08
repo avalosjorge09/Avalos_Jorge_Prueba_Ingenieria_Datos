@@ -243,3 +243,36 @@ def cargar_programas(cursor, registros):
     cursor.executemany(consulta, registros)
 
     print("Programas cargados:", len(registros))
+
+def validar_carga(cursor, sujetos, relacionados):
+
+    cantidades = {
+        "sujetos": len(sujetos),
+        "alias": len(relacionados["alias"]),
+        "direcciones": len(relacionados["direcciones"]),
+        "nacionalidades": len(relacionados["nacionalidades"]),
+        "fechas_nacimiento": len(relacionados["fechas_nacimiento"]),
+        "programas": len(relacionados["programas"])
+    }
+
+    print("\n--- VALIDACION DE CARGA ---")
+
+    for tabla, esperado in cantidades.items():
+
+        cursor.execute(f"SELECT COUNT(*) FROM {tabla}")
+
+        encontrado = cursor.fetchone()[0]
+
+        print(
+            f"{tabla}: "
+            f"Esperados={esperado} | "
+            f"Cargados={encontrado}"
+        )
+
+        if esperado != encontrado:
+
+            raise ValueError(
+                f"Error de conciliacion en {tabla}"
+            )
+
+    print("Conciliacion de carga exitosa")

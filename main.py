@@ -1,3 +1,5 @@
+import logging
+
 from collections import Counter
 from src.extraccion import extraer_onu, extraer_ofac
 from src.transformacion import (
@@ -5,29 +7,33 @@ from src.transformacion import (
     transformar_relacionados
 )
 from src.carga import cargar_datos
+from src.control import configurar_logging
 
 def main():
+
+    configurar_logging()
+
     try:
 
-        print("Inicio proceso ETL\n")
+        logging.info("Inicio proceso ETL\n")
 
         individuos, entidades = extraer_onu()
 
-        print("extracion ONU exitosa")
-        print("Individuos: ", len(individuos))
-        print("Entidades: ", len(entidades))
+        logging.info("Extracion ONU exitosa")
+        logging.info("Individuos: %s", len(individuos))
+        logging.info("Entidades: %s", len(entidades))
 
         registros = extraer_ofac()
 
-        print("\nExtracion OFAC exitosa")
-        print("Registros OFAC: ", len(registros))
+        logging.info("\nExtracion OFAC exitosa")
+        logging.info("Registros OFAC: %s", len(registros))
 
         total = (len(individuos) + len(entidades) + len(registros))
 
-        print("\n Total extraccion: ", total)
+        logging.info("\n Total extraccion: %s", total)
 
         #Iniciar transformacion
-        print("\nIniciando transformacion")
+        logging.info("\nIniciando transformacion")
 
         sujetos, rechazados = transformar_sujetos(
             individuos,
@@ -35,13 +41,13 @@ def main():
             registros
         )
 
-        print("Sujetos validos: ", len(sujetos))
-        print("Sujetos rechazados: ", len(rechazados))
+        logging.info("Sujetos validos: %s", len(sujetos))
+        logging.info("Sujetos rechazados: %s", len(rechazados))
 
         if total != len(sujetos) + len(rechazados):
             raise ValueError("Error de conciliacion")
 
-        print("Conciliacion exitosa")
+        logging.info("Conciliacion exitosa")
 
         # Transformar elementos relacionados
         relacionados, rechazos_relacionados = (
@@ -53,22 +59,22 @@ def main():
             )
         )
 
-        print("\n--- RESULTADOS DE TRANSFORMACION ---")
+        logging.info("\n--- RESULTADOS DE TRANSFORMACION ---")
 
-        print("Sujetos:", len(sujetos))
+        logging.info("Sujetos: %s", len(sujetos))
 
         for tabla, datos in relacionados.items():
 
             print(tabla, ":", len(datos))
 
-        print("Sujetos rechazados:", len(rechazados))
+        logging.info("Sujetos rechazados: %s", len(rechazados))
 
-        print(
-            "Elementos relacionados rechazados:",
+        logging.warning(
+            "Elementos relacionados rechazados: %s",
             len(rechazos_relacionados)
         )
 
-        print("\n--- Rechazados ---")
+        logging.info("\n--- Rechazados ---")
 
         motivos = Counter(
             (registros["fuente"], registros["tabla"], registros["motivo"])
@@ -78,19 +84,19 @@ def main():
         for (fuente, tabla, motivo), cantidad in motivos.items():
             print(f"{fuente} | {tabla} | {motivo}: {cantidad}")
 
-        print("\nIniicar carga de datos en postgreSQL")
+        logging.info("\nIniicar carga de datos en postgreSQL")
         
         cargar_datos(
             sujetos,
             relacionados
         )
 
-        print("Proceso ETL finalizado con exito :)")
+        logging.info("Proceso ETL finalizado con exito :)")
 
 
     except Exception as error:
 
-        print("Error en el proceso: ", error)
+        logging.exception("Error en el proceso: %s", error)
         raise
 
 if __name__ == "__main__":

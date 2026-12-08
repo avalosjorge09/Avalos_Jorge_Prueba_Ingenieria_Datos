@@ -266,3 +266,58 @@ def transformar_alias(registro, fuente):
             })
 
     return resultados
+
+def transformar_direcciones(registro, fuente):
+
+    resultados = []
+
+    if fuente == "ONU":
+
+        ruta = "INDIVIDUAL_ADDRESS"
+
+        if registro.tag == "ENTITY":
+            ruta = "ENTITY_ADDRESS"
+
+        for elemento in registro.findall(ruta):
+
+            resultados.append({
+                "pais": normalizar_nombre(
+                    obtener_texto(elemento, "COUNTRY")
+                ),
+                "ciudad": obtener_texto(elemento, "CITY"),
+                "estado_provincia": obtener_texto(
+                    elemento, "STATE_PROVINCE"
+                ),
+                "direccion": obtener_texto(elemento, "STREET"),
+                "codigo_postal": obtener_texto(
+                    elemento, "ZIP_CODE"
+                ),
+                "notas": obtener_texto(elemento, "NOTE")
+            })
+
+    else:
+
+        for elemento in registro.findall("addressList/address"):
+
+            direccion = unir_nombres(
+                obtener_texto(elemento, "address1"),
+                obtener_texto(elemento, "address2"),
+                obtener_texto(elemento, "address3")
+            )
+
+            resultados.append({
+                "pais": normalizar_nombre(
+                    obtener_texto(elemento, "country")
+                ),
+                "ciudad": obtener_texto(elemento, "city"),
+                "estado_provincia": obtener_texto(
+                    elemento, "stateOrProvince"
+                ),
+                "direccion": direccion,
+                "codigo_postal": obtener_texto(
+                    elemento, "postalCode"
+                ),
+                "notas": None
+            })
+
+    return resultados

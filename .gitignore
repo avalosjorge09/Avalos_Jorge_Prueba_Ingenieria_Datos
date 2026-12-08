@@ -13,3 +13,6 @@ __pycache__/
 
 # Configuración local de VS Code
 .vscode/
+
+# omitir archivos xml
+data/raw/*.xml

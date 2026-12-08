@@ -1,33 +1,53 @@
+import requests
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from datetime import datetime, timezone
 
 
-# Ruta de carpetas hasta llegar a los xml dentro de la carpeta raiz
+URL_ONU = "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
+URL_OFAC = "https://www.treasury.gov/ofac/downloads/sdn.xml"
+
 RUTA_RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
 
 
-def leer_xml(nombre_archivo):
+def descargar_xml(url):
 
-    ruta = RUTA_RAW / nombre_archivo
+    respuesta = requests.get(url, timeout=60)
+    respuesta.raise_for_status()
 
-    if not ruta.exists():
-        raise FileNotFoundError(
-            f"No se encontró el archivo: {ruta}"
-        )
+    contenido = respuesta.content
 
-    arbol = ET.parse(ruta)
-    raiz = arbol.getroot()
+    raiz = ET.fromstring(contenido)
 
-    # Eliminar namespaces
+    # Eliminar namespaces del árbol en memoria
     for elemento in raiz.iter():
         elemento.tag = elemento.tag.split("}")[-1]
 
-    return raiz
+    return raiz, contenido
+
+
+def guardar_respaldo(contenido, fuente):
+
+    RUTA_RAW.mkdir(parents=True, exist_ok=True)
+
+    fecha = datetime.now(timezone.utc).strftime(
+        "%Y%m%d_%H%M%S_%f"
+    )
+
+    nombre = f"{fuente.lower()}_{fecha}.xml"
+
+    ruta = RUTA_RAW / nombre
+
+    ruta.write_bytes(contenido)
+
+    print("Respaldo guardado:", nombre)
+
+    return ruta
 
 
 def extraer_onu():
 
-    raiz = leer_xml("onu.xml")
+    raiz, contenido = descargar_xml(URL_ONU)
 
     if raiz.tag != "CONSOLIDATED_LIST":
         raise ValueError("Estructura XML de ONU incorrecta")
@@ -35,15 +55,17 @@ def extraer_onu():
     individuos = raiz.findall("INDIVIDUALS/INDIVIDUAL")
     entidades = raiz.findall("ENTITIES/ENTITY")
 
-    if not individuos and not entidades:
-        raise ValueError("ONU no contiene registros")
+    if not individuos or not entidades:
+        raise ValueError("ONU no contiene los grupos esperados")
+
+    guardar_respaldo(contenido, "ONU")
 
     return individuos, entidades
 
 
 def extraer_ofac():
 
-    raiz = leer_xml("ofac.xml")
+    raiz, contenido = descargar_xml(URL_OFAC)
 
     if raiz.tag != "sdnList":
         raise ValueError("Estructura XML de OFAC incorrecta")
@@ -57,10 +79,12 @@ def extraer_ofac():
         "publshInformation/Record_Count"
     )
 
-    if declarados is not None:
-        if int(declarados) != len(registros):
-            raise ValueError(
-                "El total de registros OFAC no coincide"
-            )
+    if declarados is None:
+        raise ValueError("OFAC no contiene el conteo declarado")
+
+    if int(declarados) != len(registros):
+        raise ValueError("El total de registros OFAC no coincide")
+
+    guardar_respaldo(contenido, "OFAC")
 
     return registros

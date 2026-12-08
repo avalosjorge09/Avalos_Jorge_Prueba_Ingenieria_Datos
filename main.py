@@ -7,7 +7,10 @@ from src.transformacion import (
     transformar_relacionados
 )
 from src.carga import cargar_datos
-from src.control import configurar_logging
+from src.control import (
+    configurar_logging,
+    guardar_rechazados
+)
 
 def main():
 
@@ -17,6 +20,7 @@ def main():
 
         logging.info("Inicio proceso ETL\n")
 
+        # Extraccion
         individuos, entidades = extraer_onu()
 
         logging.info("Extracion ONU exitosa")
@@ -32,7 +36,7 @@ def main():
 
         logging.info("\n Total extraccion: %s", total)
 
-        #Iniciar transformacion
+        #Transformacion
         logging.info("\nIniciando transformacion")
 
         sujetos, rechazados = transformar_sujetos(
@@ -84,6 +88,9 @@ def main():
         for (fuente, tabla, motivo), cantidad in motivos.items():
             print(f"{fuente} | {tabla} | {motivo}: {cantidad}")
 
+        guardar_rechazados(rechazados,"sujetos_rechazados")
+        guardar_rechazados(rechazos_relacionados,"elementos_rechazados")
+        # Carga
         logging.info("\nIniicar carga de datos en postgreSQL")
         
         cargar_datos(

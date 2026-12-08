@@ -16,9 +16,64 @@ if __name__ == "__main__":
 
             resultado = cursor.fetchone()
 
-            print("Conexion exitosa")
-            print("DB: ", resultado[0])
-            print("Usuario: ", resultado[1])
+            print("✅ Conexion exitosa")
+            # print("DB: ", resultado[0])
+            # print("Usuario: ", resultado[1])
 
+
+def cargar_sujetos(cursor, sujetos):
+
+    consulta = """
+        INSERT INTO sujetos (
+            fuente,
+            id_origen,
+            tipo_sujeto,
+            primer_nombre,
+            segundo_nombre,
+            tercer_nombre,
+            cuarto_nombre,
+            apellido,
+            nombre_completo,
+            nombre_original,
+            tipo_original,
+            referencia,
+            fecha_inclusion,
+            comentarios
+        )
+        VALUES (
+            %(fuente)s,
+            %(id_origen)s,
+            %(tipo_sujeto)s,
+            %(primer_nombre)s,
+            %(segundo_nombre)s,
+            %(tercer_nombre)s,
+            %(cuarto_nombre)s,
+            %(apellido)s,
+            %(nombre_completo)s,
+            %(nombre_original)s,
+            %(tipo_original)s,
+            %(referencia)s,
+            %(fecha_inclusion)s,
+            %(comentarios)s
+        )
+        ON CONFLICT (fuente, id_origen)
+        DO UPDATE SET
+            tipo_sujeto = EXCLUDED.tipo_sujeto,
+            primer_nombre = EXCLUDED.primer_nombre,
+            segundo_nombre = EXCLUDED.segundo_nombre,
+            tercer_nombre = EXCLUDED.tercer_nombre,
+            cuarto_nombre = EXCLUDED.cuarto_nombre,
+            apellido = EXCLUDED.apellido,
+            nombre_completo = EXCLUDED.nombre_completo,
+            nombre_original = EXCLUDED.nombre_original,
+            tipo_original = EXCLUDED.tipo_original,
+            referencia = EXCLUDED.referencia,
+            fecha_inclusion = EXCLUDED.fecha_inclusion,
+            comentarios = EXCLUDED.comentarios
+    """
+
+    cursor.executemany(consulta, sujetos)
+
+    print("Sujetos procesados:", len(sujetos))
 
                         

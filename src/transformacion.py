@@ -151,3 +151,76 @@ def transformar_sujeto_ofac(registro):
     }
 
     return sujeto
+
+def validar_sujeto(sujeto):
+
+    if not sujeto["id_origen"]:
+        return "Identificador ausente"
+
+    if not sujeto["nombre_completo"]:
+        return "Nombre ausente"
+
+    if sujeto["tipo_sujeto"] not in [
+        "INDIVIDUO",
+        "ENTIDAD",
+        "EMBARCACION",
+        "AERONAVE"
+    ]:
+        return "Tipo de sujeto no reconocido"
+
+    return None
+
+
+def transformar_sujetos(individuos, entidades, registros_ofac):
+
+    candidatos = []
+    validos = []
+    rechazados = []
+
+    for registro in individuos:
+        candidatos.append(
+            transformar_sujeto_onu(registro, "INDIVIDUAL")
+        )
+
+    for registro in entidades:
+        candidatos.append(
+            transformar_sujeto_onu(registro, "ENTITY")
+        )
+
+    for registro in registros_ofac:
+        candidatos.append(
+            transformar_sujeto_ofac(registro)
+        )
+
+    identificadores = {}
+
+    for sujeto in candidatos:
+
+        error = validar_sujeto(sujeto)
+
+        clave = (
+            sujeto["fuente"],
+            sujeto["id_origen"]
+        )
+
+        if not error and clave in identificadores:
+
+            if identificadores[clave] == sujeto:
+                error = "Registro principal duplicado"
+            else:
+                error = "Identificador con datos diferentes"
+
+        if error:
+
+            rechazados.append({
+                "fuente": sujeto["fuente"],
+                "id_origen": sujeto["id_origen"],
+                "motivo": error
+            })
+
+        else:
+
+            identificadores[clave] = sujeto
+            validos.append(sujeto)
+
+    return validos, rechazados

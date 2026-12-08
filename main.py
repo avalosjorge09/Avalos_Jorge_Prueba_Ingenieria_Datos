@@ -1,4 +1,5 @@
 from src.extraccion import extraer_onu, extraer_ofac
+from src.transformacion import transformar_sujetos
 
 def main():
     try:
@@ -19,6 +20,23 @@ def main():
         total = (len(individuos) + len(entidades) + len(registros))
 
         print("\n Total extraccion: ", total)
+
+        #Iniciar transformacion
+        print("\nIniciando transformacion")
+
+        sujetos, rechazados = transformar_sujetos(
+            individuos,
+            entidades, 
+            registros
+        )
+
+        print("Sujetos validos: ", len(sujetos))
+        print("Sujetos rechazados: ", len(rechazados))
+
+        if total != len(sujetos) + len(rechazados):
+            raise ValueError("Error de conciliacion")
+
+        print("Conciliacion exitosa")
 
     except Exception as error:
 

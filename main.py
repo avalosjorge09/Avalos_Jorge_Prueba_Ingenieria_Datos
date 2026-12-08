@@ -1,5 +1,9 @@
+from collections import Counter
 from src.extraccion import extraer_onu, extraer_ofac
-from src.transformacion import transformar_sujetos
+from src.transformacion import (
+    transformar_sujetos,
+    transformar_relacionados
+)
 
 def main():
     try:
@@ -37,6 +41,41 @@ def main():
             raise ValueError("Error de conciliacion")
 
         print("Conciliacion exitosa")
+
+        # Transformar elementos relacionados
+        relacionados, rechazos_relacionados = (
+            transformar_relacionados(
+                individuos,
+                entidades,
+                registros,
+                sujetos
+            )
+        )
+
+        print("\n--- RESULTADOS DE TRANSFORMACION ---")
+
+        print("Sujetos:", len(sujetos))
+
+        for tabla, datos in relacionados.items():
+
+            print(tabla, ":", len(datos))
+
+        print("Sujetos rechazados:", len(rechazados))
+
+        print(
+            "Elementos relacionados rechazados:",
+            len(rechazos_relacionados)
+        )
+
+        print("\n--- Rechazados ---")
+
+        motivos = Counter(
+            (registros["fuente"], registros["tabla"], registros["motivo"])
+            for registros in rechazos_relacionados
+        )
+
+        for (fuente, tabla, motivo), cantidad in motivos.items():
+            print(f"{fuente} | {tabla} | {motivo}: {cantidad}")
 
     except Exception as error:
 

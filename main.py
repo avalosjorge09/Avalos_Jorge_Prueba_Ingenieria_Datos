@@ -16,10 +16,15 @@ from src.control import (
 )
 
 from src.notificacion import enviar_correo
+from datetime import datetime
+from html import escape
 
 def main():
 
     configurar_logging()
+
+    inicio = datetime.now()
+    etapa = "Inicio"
 
     conexion_control = None
     ejecuciones = {}
@@ -51,6 +56,7 @@ def main():
             )
 
         # Extraccion ONU
+        etapa = "Extracción ONU"
         individuos, entidades, archivo_onu = extraer_onu()
 
         entradas["ONU"] = len(individuos) + len(entidades)
@@ -60,7 +66,8 @@ def main():
         logging.info("Individuos: %s", len(individuos))
         logging.info("Entidades: %s", len(entidades))
 
-        # Extraccion ONU
+        # Extraccion OFAC
+        etapa = "Extracción OFAC"
         registros, archivo_ofac = extraer_ofac()
 
         entradas["OFAC"] = len(registros)
@@ -74,6 +81,7 @@ def main():
         logging.info("\n Total extraccion: %s", total)
 
         #Transformacion
+        etapa = "Transformación"
         logging.info("\nIniciando transformacion")
 
         sujetos, rechazados = transformar_sujetos(
@@ -139,6 +147,7 @@ def main():
             descartados[fuente] += 1
 
         # Carga
+        etapa = "Carga PostgreSQL"
         logging.info("\nIniicar carga de datos en postgreSQL")
         
         cargar_datos(
@@ -151,6 +160,7 @@ def main():
             for sujeto in sujetos
         )
 
+        etapa = "Actualización de bitácora"
         for fuente, id_ejecucion in ejecuciones.items():
 
             finalizar_bitacora(
@@ -164,8 +174,102 @@ def main():
                 duplicados[fuente],
                 "Carga finalizada correctamente"
             )
-
+        
         logging.info("Proceso ETL finalizado con exito :)")
+        
+        duracion = datetime.now() - inicio
+
+        cuerpo = f"""
+        <table style="width: 100%; border-collapse: collapse;">
+
+            <tr style="background-color: #eeeeee;">
+                <th style="padding: 10px; text-align: left;">Indicador</th>
+                <th style="padding: 10px;">Cantidad</th>
+            </tr>
+
+            <tr>
+                <td>Registros ONU</td>
+                <td align="center">{entradas["ONU"]}</td>
+            </tr>
+
+            <tr>
+                <td>Registros OFAC</td>
+                <td align="center">{entradas["OFAC"]}</td>
+            </tr>
+
+            <tr>
+                <td>Total extraídos</td>
+                <td align="center">{total}</td>
+            </tr>
+
+            <tr>
+                <td>Sujetos cargados</td>
+                <td align="center">{len(sujetos)}</td>
+            </tr>
+
+            <tr>
+                <td>Sujetos rechazados, incluyendo duplicados</td>
+                <td align="center">{len(rechazados)}</td>
+            </tr>
+
+            <tr>
+                <td>Elementos relacionados rechazados</td>
+                <td align="center">
+                    {len(rechazos_relacionados)}
+                </td>
+            </tr>
+
+            <tr>
+                <td>Alias cargados</td>
+                <td align="center">{len(relacionados["alias"])}</td>
+            </tr>
+
+            <tr>
+                <td>Direcciones cargadas</td>
+                <td align="center">{len(relacionados["direcciones"])}</td>
+            </tr>
+
+            <tr>
+                <td>Nacionalidades cargadas</td>
+                <td align="center">{len(relacionados["nacionalidades"])}</td>
+            </tr>
+
+            <tr>
+                <td>Fechas de nacimiento cargadas</td>
+                <td align="center">{len(relacionados["fechas_nacimiento"])}</td>
+            </tr>
+
+            <tr>
+                <td>Programas cargados</td>
+                <td align="center">{len(relacionados["programas"])}</td>
+            </tr>
+
+        </table>
+
+        <hr>
+
+        <p><b>Duración:</b> {str(duracion).split(".")[0]}</p>
+
+        <p><b>Base de datos:</b> onu_ofac_db</p>
+
+        <p style="color: green;">
+            <b>Conciliación exitosa</b>
+        </p>
+        """
+
+        try:
+
+            enviar_correo(
+                "EXITOSO",
+                "ETL ONU - OFAC | Ejecución exitosa",
+                cuerpo
+            )
+
+        except Exception:
+
+            logging.exception(
+                "No se pudo enviar la notificación de éxito"
+            )
 
 
     except Exception as error:
@@ -200,6 +304,47 @@ def main():
                     logging.exception(
                         "No se pudo actualizar la bitácora"
                     )
+
+                    duracion = datetime.now() - inicio
+
+                    cuerpo = f"""
+
+                    <p><b>Etapa afectada:</b> {escape(etapa)}</p>
+
+                    <p><b>Tipo de error:</b> {escape(type(error).__name__)}</p>
+
+                    <p><b>Detalle del error:</b></p>
+
+                    <div style="background-color: #fee2e2;
+                                padding: 15px;
+                                color: #991b1b;">
+
+                        {escape(str(error))}
+
+                    </div>
+
+                    <p><b>Duración:</b> {str(duracion).split(".")[0]}</p>
+
+                    <p>
+                        Se recomienda consultar el archivo logs/etl.log
+                        y la bitácora de ejecución.
+                    </p>
+
+                    """
+
+                    try:
+
+                        enviar_correo(
+                            "ERROR",
+                            "ETL ONU - OFAC | Error de ejecución",
+                            cuerpo
+                        )
+
+                    except Exception:
+
+                        logging.exception(
+                            "No se pudo enviar la notificación de error"
+                        )
 
         raise
     

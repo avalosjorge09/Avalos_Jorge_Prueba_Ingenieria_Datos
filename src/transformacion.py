@@ -321,3 +321,42 @@ def transformar_direcciones(registro, fuente):
             })
 
     return resultados
+
+def transformar_nacionalidades(registro, fuente):
+
+    resultados = []
+
+    if fuente == "ONU":
+
+        for elemento in registro.findall("NATIONALITY/VALUE"):
+
+            resultados.append({
+                "pais": normalizar_nombre(elemento.text),
+                "tipo_relacion": "NACIONALIDAD"
+            })
+
+    else:
+
+        for elemento in registro.findall(
+            "nationalityList/nationality"
+        ):
+
+            resultados.append({
+                "pais": normalizar_nombre(
+                    obtener_texto(elemento, "country")
+                ),
+                "tipo_relacion": "NACIONALIDAD"
+            })
+
+        for elemento in registro.findall(
+            "citizenshipList/citizenship"
+        ):
+
+            resultados.append({
+                "pais": normalizar_nombre(
+                    obtener_texto(elemento, "country")
+                ),
+                "tipo_relacion": "CIUDADANIA"
+            })
+
+    return resultados

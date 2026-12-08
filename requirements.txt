@@ -1,0 +1,2 @@
+# libreria request para scraper
+python -m pip freeze > requirements.txt

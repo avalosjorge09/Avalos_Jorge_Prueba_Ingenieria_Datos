@@ -76,3 +76,45 @@ def convertir_fecha(valor):
             continue
 
     return None
+
+# transformaciones para ONU
+def transformar_sujeto_onu(registro, tipo):
+
+    primer_nombre = obtener_texto(registro, "FIRST_NAME")
+    segundo_nombre = obtener_texto(registro, "SECOND_NAME")
+    tercer_nombre = obtener_texto(registro, "THIRD_NAME")
+    cuarto_nombre = obtener_texto(registro, "FOURTH_NAME")
+
+    nombre_completo = unir_nombres(
+        primer_nombre,
+        segundo_nombre,
+        tercer_nombre,
+        cuarto_nombre
+    )
+
+    sujeto = {
+        "fuente": "ONU",
+        "id_origen": obtener_texto(registro, "DATAID"),
+        "tipo_sujeto": homologar_tipo(tipo),
+        "primer_nombre": primer_nombre,
+        "segundo_nombre": segundo_nombre,
+        "tercer_nombre": tercer_nombre,
+        "cuarto_nombre": cuarto_nombre,
+        "apellido": None,
+        "nombre_completo": normalizar_nombre(nombre_completo),
+        "nombre_original": obtener_texto(
+            registro, "NAME_ORIGINAL_SCRIPT"
+        ),
+        "tipo_original": tipo,
+        "referencia": obtener_texto(
+            registro, "REFERENCE_NUMBER"
+        ),
+        "fecha_inclusion": convertir_fecha(
+            obtener_texto(registro, "LISTED_ON")
+        ),
+        "comentarios": obtener_texto(
+            registro, "COMMENTS1"
+        )
+    }
+
+    return sujeto

@@ -85,6 +85,6 @@ def extraer_ofac():
     if int(declarados) != len(registros):
         raise ValueError("El total de registros OFAC no coincide")
 
-    archivo = guardar_respaldo(contenido, "ONU")
+    archivo = guardar_respaldo(contenido, "OFAC")
 
     return registros, archivo

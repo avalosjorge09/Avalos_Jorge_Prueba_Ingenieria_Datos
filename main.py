@@ -143,9 +143,8 @@ def main():
 
             if "DUPLICADO" in registro["motivo"].upper():
                 duplicados[fuente] += 1
-
-        else:
-            descartados[fuente] += 1
+            else:
+                descartados[fuente] += 1
 
         # Carga
         etapa = "Carga PostgreSQL"
@@ -176,13 +175,12 @@ def main():
                 "Carga finalizada correctamente"
             )
 
-        cargar_datos(
-            sujetos,
-            relacionados
-        )
-
+        etapa = "Exportacion CSV"
+        
         logging.info("Iniciando exportacion CSV")
+
         exportar_datos(sujetos, relacionados)
+
         logging.info("EXportacion Finalizada")
         
         logging.info("Proceso ETL finalizado con exito :)")
@@ -285,7 +283,6 @@ def main():
     except Exception as error:
 
         logging.exception("Error en el proceso ETL: %s", error)
-        enviar_correo()
 
         if conexion_control is not None:
 

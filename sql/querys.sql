@@ -106,10 +106,11 @@ HAVING COUNT(*) > 1
 ORDER BY cantidad DESC;
 
 SELECT
-    tipo_alias,
-    COUNT(*) AS cantidad
-FROM ALIAS
-WHERE tipo_alias IS NOT NULL
-GROUP BY tipo_alias
-HAVING COUNT(*) > 1
+    UPPER(TRIM(nombre_alias)) AS nombre_alias,
+    COUNT(DISTINCT sujeto_id) AS cantidad
+FROM alias
+WHERE nombre_alias IS NOT NULL
+    AND TRIM(nombre_alias) <> ''
+GROUP BY UPPER(TRIM(nombre_alias))
+HAVING COUNT(DISTINCT sujeto_id) > 1
 ORDER BY cantidad DESC;

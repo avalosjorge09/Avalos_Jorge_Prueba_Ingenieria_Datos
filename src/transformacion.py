@@ -118,3 +118,36 @@ def transformar_sujeto_onu(registro, tipo):
     }
 
     return sujeto
+
+
+def transformar_sujeto_ofac(registro):
+
+    primer_nombre = obtener_texto(registro, "firstName")
+    apellido = obtener_texto(registro, "lastName")
+    tipo = obtener_texto(registro, "sdnType")
+
+    nombre_completo = unir_nombres(
+        primer_nombre,
+        apellido
+    )
+
+    sujeto = {
+        "fuente": "OFAC",
+        "id_origen": obtener_texto(registro, "uid"),
+        "tipo_sujeto": homologar_tipo(tipo),
+        "primer_nombre": primer_nombre,
+        "segundo_nombre": None,
+        "tercer_nombre": None,
+        "cuarto_nombre": None,
+        "apellido": apellido if tipo == "Individual" else None,
+        "nombre_completo": normalizar_nombre(nombre_completo),
+        "nombre_original": None,
+        "tipo_original": tipo,
+        "referencia": None,
+        "fecha_inclusion": None,
+        "comentarios": obtener_texto(
+            registro, "remarks"
+        )
+    }
+
+    return sujeto

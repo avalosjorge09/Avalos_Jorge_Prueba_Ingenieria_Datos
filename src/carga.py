@@ -276,3 +276,86 @@ def validar_carga(cursor, sujetos, relacionados):
             )
 
     print("Conciliacion de carga exitosa")
+
+def cargar_datos(sujetos, relacionados):
+
+    # Evitar reemplazar las tablas si falta una fuente
+    fuentes = {sujeto["fuente"] for sujeto in sujetos}
+
+    if fuentes != {"ONU", "OFAC"}:
+
+        raise ValueError("No se recibieron ambas fuentes")
+
+    conexion = conectar_bd()
+
+    try:
+
+        with conexion.cursor() as cursor:
+
+            limpiar_tablas(cursor)
+
+            cargar_sujetos(cursor, sujetos)
+
+            identificadores = obtener_ids_sujetos(cursor)
+
+            cargar_alias(
+                cursor,
+                asignar_ids(
+                    relacionados["alias"],
+                    identificadores
+                )
+            )
+
+            cargar_direcciones(
+                cursor,
+                asignar_ids(
+                    relacionados["direcciones"],
+                    identificadores
+                )
+            )
+
+            cargar_nacionalidades(
+                cursor,
+                asignar_ids(
+                    relacionados["nacionalidades"],
+                    identificadores
+                )
+            )
+
+            cargar_fechas_nacimiento(
+                cursor,
+                asignar_ids(
+                    relacionados["fechas_nacimiento"],
+                    identificadores
+                )
+            )
+
+            cargar_programas(
+                cursor,
+                asignar_ids(
+                    relacionados["programas"],
+                    identificadores
+                )
+            )
+
+            validar_carga(
+                cursor,
+                sujetos,
+                relacionados
+            )
+
+        conexion.commit()
+
+        print("\nCarga a PostgreSQL exitosa")
+
+    except Exception as error:
+
+        conexion.rollback()
+
+        print("Error durante la carga:", error)
+
+        raise
+
+    finally:
+
+        conexion.close()

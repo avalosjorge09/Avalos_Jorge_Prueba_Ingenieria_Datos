@@ -1,5 +1,5 @@
 # libreria request para scraper
 python -m pip freeze > requirements.txt
 
-# Psycopg3 para conexion con postgresql
-python -m pip freeze > requirements.txt
+# libreria para obtener credenciales
+python -m pip install python-dotenv

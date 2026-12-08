@@ -15,6 +15,7 @@ __pycache__/
 .vscode/
 
 # omitir archivos
+.env
 logs/*.log
 data/raw/*.xml
 data/rejects/*.csv

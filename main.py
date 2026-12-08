@@ -15,6 +15,8 @@ from src.control import (
     finalizar_bitacora
 )
 
+from src.notificacion import enviar_correo
+
 def main():
 
     configurar_logging()
@@ -168,10 +170,8 @@ def main():
 
     except Exception as error:
 
-        logging.exception(
-        "Error en el proceso ETL: %s",
-        error
-    )
+        logging.exception("Error en el proceso ETL: %s", error)
+        enviar_correo()
 
         if conexion_control is not None:
 

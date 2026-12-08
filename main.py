@@ -4,6 +4,7 @@ from src.transformacion import (
     transformar_sujetos,
     transformar_relacionados
 )
+from src.carga import cargar_datos
 
 def main():
     try:
@@ -76,6 +77,16 @@ def main():
 
         for (fuente, tabla, motivo), cantidad in motivos.items():
             print(f"{fuente} | {tabla} | {motivo}: {cantidad}")
+
+        print("\nIniicar carga de datos en postgreSQL")
+        
+        cargar_datos(
+            sujetos,
+            relacionados
+        )
+
+        print("Proceso ETL finalizado con exito :)")
+
 
     except Exception as error:
 

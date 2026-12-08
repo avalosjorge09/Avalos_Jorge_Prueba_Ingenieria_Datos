@@ -92,3 +92,17 @@ def obtener_ids_sujetos(cursor):
 
     return identificadores
                         
+def limpiar_tablas(cursor):
+
+    cursor.execute("""
+        TRUNCATE TABLE
+            alias,
+            direcciones,
+            nacionalidades,
+            fechas_nacimiento,
+            programas,
+            sujetos
+        RESTART IDENTITY
+    """)
+
+    print("Tablas preparadas para la carga")

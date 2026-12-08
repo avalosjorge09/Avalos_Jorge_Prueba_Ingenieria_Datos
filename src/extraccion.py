@@ -58,8 +58,6 @@ def extraer_onu():
     if not individuos or not entidades:
         raise ValueError("ONU no contiene los grupos esperados")
 
-    guardar_respaldo(contenido, "ONU")
-
     archivo = guardar_respaldo(contenido, "ONU")
 
     return individuos, entidades, archivo
@@ -86,8 +84,6 @@ def extraer_ofac():
 
     if int(declarados) != len(registros):
         raise ValueError("El total de registros OFAC no coincide")
-
-    guardar_respaldo(contenido, "OFAC")
 
     archivo = guardar_respaldo(contenido, "ONU")
 

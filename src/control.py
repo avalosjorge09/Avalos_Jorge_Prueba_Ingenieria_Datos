@@ -6,10 +6,12 @@ from datetime import datetime
 
 def configurar_logging():
 
-    Path("logs").mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    carpeta = Path("logs")
+    carpeta.mkdir(parents=True, exist_ok=True)
+
+    fecha = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+
+    archivo = carpeta / f"etl_{fecha}.log"
 
     logging.basicConfig(
         level=logging.INFO,
@@ -17,12 +19,15 @@ def configurar_logging():
         datefmt="%Y-%m-%d %H:%M:%S",
         handlers=[
             logging.FileHandler(
-                "logs/etl.log",
+                archivo,
                 encoding="utf-8"
             ),
             logging.StreamHandler()
-        ]
+        ],
+        force=True
     )
+
+    return archivo
 
 def guardar_rechazados(registros, nombre):
 

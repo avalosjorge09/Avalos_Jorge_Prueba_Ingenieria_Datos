@@ -432,3 +432,26 @@ def transformar_fechas_nacimiento(registro, fuente):
             })
 
     return resultados
+
+def transformar_programas(registro, fuente):
+
+    resultados = []
+
+    if fuente == "ONU":
+
+        programa = obtener_texto(registro, "UN_LIST_TYPE")
+
+        resultados.append({
+            "programa": programa
+        })
+
+    else:
+
+        for elemento in registro.findall("programList/program"):
+
+            resultados.append({
+                "programa": limpiar_texto(elemento.text)
+            })
+
+    return resultados
+

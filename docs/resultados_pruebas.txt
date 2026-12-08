@@ -1,0 +1,24 @@
+test_conciliacion (test.TestTransformacion.test_conciliacion) ... ok
+test_detectar_duplicados (test.TestTransformacion.test_detectar_duplicados) ... ok
+test_fecha_invalida (test.TestTransformacion.test_fecha_invalida) ... ok
+test_fecha_nula (test.TestTransformacion.test_fecha_nula) ... ok
+test_fecha_textual (test.TestTransformacion.test_fecha_textual) ... ok
+test_fecha_valida (test.TestTransformacion.test_fecha_valida) ... ok
+test_homologar_tipo (test.TestTransformacion.test_homologar_tipo) ... ok
+test_limpiar_texto (test.TestTransformacion.test_limpiar_texto) ... ok
+test_limpiar_texto_nulo (test.TestTransformacion.test_limpiar_texto_nulo) ... ok
+test_limpiar_texto_vacio (test.TestTransformacion.test_limpiar_texto_vacio) ... ok
+test_normalizar_nombre (test.TestTransformacion.test_normalizar_nombre) ... ok
+test_transformar_entidad_ofac (test.TestTransformacion.test_transformar_entidad_ofac) ... ok
+test_transformar_individuo_ofac (test.TestTransformacion.test_transformar_individuo_ofac) ... ok
+test_transformar_individuo_onu (test.TestTransformacion.test_transformar_individuo_onu) ... ok
+test_unir_nombres (test.TestTransformacion.test_unir_nombres) ... ok
+test_validar_sujeto_correcto (test.TestTransformacion.test_validar_sujeto_correcto) ... ok
+test_validar_sujeto_sin_identificador (test.TestTransformacion.test_validar_sujeto_sin_identificador) ... ok
+test_validar_sujeto_sin_nombre (test.TestTransformacion.test_validar_sujeto_sin_nombre) ... ok
+test_validar_tipo_invalido (test.TestTransformacion.test_validar_tipo_invalido) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.004s
+
+OK

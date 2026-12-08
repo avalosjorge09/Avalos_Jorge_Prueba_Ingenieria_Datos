@@ -60,7 +60,9 @@ def extraer_onu():
 
     guardar_respaldo(contenido, "ONU")
 
-    return individuos, entidades
+    archivo = guardar_respaldo(contenido, "ONU")
+
+    return individuos, entidades, archivo
 
 
 def extraer_ofac():
@@ -87,4 +89,6 @@ def extraer_ofac():
 
     guardar_respaldo(contenido, "OFAC")
 
-    return registros
+    archivo = guardar_respaldo(contenido, "ONU")
+
+    return registros, archivo

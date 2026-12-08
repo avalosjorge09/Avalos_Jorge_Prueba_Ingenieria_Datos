@@ -21,13 +21,13 @@ def main():
         logging.info("Inicio proceso ETL\n")
 
         # Extraccion
-        individuos, entidades = extraer_onu()
+        individuos, entidades, archivo_onu = extraer_onu()
 
         logging.info("Extracion ONU exitosa")
         logging.info("Individuos: %s", len(individuos))
         logging.info("Entidades: %s", len(entidades))
 
-        registros = extraer_ofac()
+        registros, archivo_ofac = extraer_ofac()
 
         logging.info("\nExtracion OFAC exitosa")
         logging.info("Registros OFAC: %s", len(registros))

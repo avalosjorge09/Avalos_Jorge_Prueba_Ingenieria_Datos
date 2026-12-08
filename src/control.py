@@ -69,3 +69,66 @@ def guardar_rechazados(registros, nombre):
     )
 
     return archivo
+
+def iniciar_bitacora(conexion, fuente):
+
+    with conexion.cursor() as cursor:
+
+        cursor.execute("""
+            INSERT INTO bitacora_ejecucion (
+                fuente,
+                fecha_inicio,
+                estado
+            )
+            VALUES (
+                %s,
+                NOW(),
+                'EN_PROCESO'
+            )
+            RETURNING id
+        """, (fuente,))
+
+        id_ejecucion = cursor.fetchone()[0]
+
+    conexion.commit()
+
+    return id_ejecucion
+
+def finalizar_bitacora(
+    conexion,
+    id_ejecucion,
+    estado,
+    archivo,
+    entrada,
+    cargados,
+    rechazados,
+    duplicados=0,
+    mensaje=None
+):
+
+    with conexion.cursor() as cursor:
+
+        cursor.execute("""
+            UPDATE bitacora_ejecucion
+            SET
+                fecha_fin = NOW(),
+                estado = %s,
+                archivo = %s,
+                registros_entrada = %s,
+                registros_cargados = %s,
+                registros_rechazados = %s,
+                registros_duplicados = %s,
+                mensaje = %s
+            WHERE id = %s
+        """, (
+            estado,
+            archivo,
+            entrada,
+            cargados,
+            rechazados,
+            duplicados,
+            mensaje,
+            id_ejecucion
+        ))
+
+    conexion.commit()

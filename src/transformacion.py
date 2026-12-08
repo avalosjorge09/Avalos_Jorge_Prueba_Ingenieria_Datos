@@ -455,3 +455,40 @@ def transformar_programas(registro, fuente):
 
     return resultados
 
+def validar_relacionados(datos, tabla):
+
+    if tabla == "alias":
+        return bool(datos["nombre_alias"])
+
+    if tabla == "nacionalidades":
+        return bool(datos["pais"])
+
+    if tabla == "programas":
+        return bool(datos["programa"])
+
+    if tabla == "direcciones":
+        return any(datos.values())
+
+    if tabla == "fechas_nacimiento":
+
+        desde = datos["desde_anio"]
+        hasta = datos["hasta_anio"]
+
+        if desde and hasta and desde > hasta:
+            return False
+
+        fecha = datos["fecha_exacta"]
+
+        if fecha and fecha > datetime.now().date():
+            return False
+
+        return any([
+            datos["fecha_original"],
+            fecha,
+            datos["anio"],
+            desde,
+            hasta,
+            datos["notas"]
+        ])
+
+    return False

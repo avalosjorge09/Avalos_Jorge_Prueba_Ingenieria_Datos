@@ -1,3 +1,10 @@
+Pruebas unitarias del ETL ONU y OFAC
+Fecha de verificación: 8 de diciembre de 2026
+Directorio de trabajo: raíz del repositorio
+Intérprete: Python 3.15.2
+Comando: LC_ALL=C .venv/bin/python -B -m unittest discover -s tests -p 'test*.py' -v
+
+Salida real
 test_conciliacion (test.TestTransformacion.test_conciliacion) ... ok
 test_detectar_duplicados (test.TestTransformacion.test_detectar_duplicados) ... ok
 test_fecha_invalida (test.TestTransformacion.test_fecha_invalida) ... ok
@@ -19,6 +26,10 @@ test_validar_sujeto_sin_nombre (test.TestTransformacion.test_validar_sujeto_sin_
 test_validar_tipo_invalido (test.TestTransformacion.test_validar_tipo_invalido) ... ok
 
 ----------------------------------------------------------------------
-Ran 19 tests in 0.004s
+Ran 19 tests in 0.011s
 
 OK
+
+Total de pruebas ejecutadas: 19
+Código de salida: 0
+Estado final: OK

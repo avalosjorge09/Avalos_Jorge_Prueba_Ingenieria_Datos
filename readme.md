@@ -4,27 +4,60 @@ El proyecto integra la lista consolidada de sanciones de la ONU y la lista SDN d
 
 ## Requisitos
 
-- Python 3 con `pip` y `venv`. El entorno local verificado usa Python 3.15.2.
+- Python 3 con `pip` y `venv`. El entorno local verificado usa Python 3.15.2 en macOS.
 - PostgreSQL en ejecución y los comandos `createdb` y `psql` en el PATH.
 - Un rol de PostgreSQL que pueda crear la base y sus tablas, o una base preparada por un administrador con permisos para consultar, insertar, actualizar y truncar las tablas y usar sus secuencias.
 - Acceso a Internet para descargar los XML. Para enviar notificaciones, se necesita un servidor SMTP con STARTTLS, credenciales y un destinatario.
 
 ## Instalación y configuración
 
-Ejecuta los comandos desde la raíz del repositorio. Los ejemplos usan una terminal macOS o Linux.
+Ejecuta los comandos desde la raíz del repositorio. Usa una terminal en Linux o macOS y PowerShell en Windows. Crea `.venv` en cada equipo y usa su intérprete directamente. [Documentación de Python sobre entornos virtuales](https://docs.python.org/3/library/venv.html)
+
+### Linux y macOS
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-cp -n .env.example .env
+./.venv/bin/python -m pip install -r requirements.txt
+if [ ! -f .env ]; then cp .env.example .env; fi
 ```
+
+En Linux, si el sistema indica que falta `venv`, instala el paquete correspondiente a tu distribución. En Debian y Ubuntu suele llamarse `python3-venv`.
+
+### Windows (PowerShell)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Si tu instalación de Windows ofrece el comando `py`, también puedes usar `py -3 -m venv .venv` en el primer paso. Si PowerShell no encuentra `psql` o `createdb`, agrega al `PATH` la carpeta `bin` de tu instalación de PostgreSQL y abre una terminal nueva.
+
+### Correo y conexión a PostgreSQL
 
 Completa `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` y `SMTP_DESTINATARIO` en `.env` para habilitar el envío. El ETL intenta enviar un correo al terminar con éxito. Si el envío falla, registra el error en el log y conserva los resultados.
 
-`src/carga.py` usa el nombre fijo `onu_ofac_db`. El cliente de PostgreSQL toma los demás parámetros de conexión de su configuración local. Si necesitas indicar el servidor y el rol, exporta `PGHOST`, `PGPORT` y `PGUSER` en la terminal antes de ejecutar los comandos de PostgreSQL y el ETL.
+`src/carga.py` usa el nombre fijo `onu_ofac_db`. Si la conexión predeterminada de PostgreSQL no coincide con tu instalación, indica el servidor, el puerto y el rol antes de crear la base o ejecutar el ETL. Los valores siguientes son ejemplos. Usa un rol que exista en tu servidor.
+
+**Linux y macOS**
+
+```bash
+export PGHOST=localhost PGPORT=5432 PGUSER=postgres
+```
+
+**Windows (PowerShell)**
+
+```powershell
+$env:PGHOST = 'localhost'
+$env:PGPORT = '5432'
+$env:PGUSER = 'postgres'
+```
+
+Si PostgreSQL pide contraseña, configura el archivo de contraseñas de la cuenta que ejecuta el ETL. En Linux y macOS es `~/.pgpass` con permisos `0600`. En Windows es `%APPDATA%\postgresql\pgpass.conf`. Guarda ese archivo fuera del repositorio. [Documentación de PostgreSQL sobre el archivo de contraseñas](https://www.postgresql.org/docs/current/libpq-pgpass.html)
 
 ## Crear la base y las tablas
+
+Los comandos son los mismos en Linux, macOS y Windows.
 
 ```bash
 createdb onu_ofac_db
@@ -35,8 +68,16 @@ Ejecuta `createdb` solo si la base todavía no existe. El script crea `sujetos`,
 
 ## Ejecutar el ETL
 
+**Linux y macOS**
+
 ```bash
-python main.py
+./.venv/bin/python main.py
+```
+
+**Windows (PowerShell)**
+
+```powershell
+.\.venv\Scripts\python.exe main.py
 ```
 
 **Usa una base destinada a este ETL.** Cada carga exitosa reemplaza los datos de las seis tablas de negocio y reinicia sus secuencias. La ejecución también puede enviar correo.
@@ -90,18 +131,7 @@ cp ./local.onu-ofac.etl.plist "$plist" &&
 launchctl print "gui/$(id -u)/local.onu-ofac.etl"
 ```
 
-El comando muestra si la tarea quedó registrada. Después de una corrida, consulta las últimas entradas de la bitácora para ver el estado, la hora de finalización y la cantidad de sujetos cargados por fuente.
-
-```bash
-psql -X -v ON_ERROR_STOP=1 -d onu_ofac_db <<'SQL'
-SELECT fuente, fecha_inicio, fecha_fin, estado, registros_cargados
-FROM bitacora_ejecucion
-ORDER BY fecha_inicio DESC, id DESC
-LIMIT 10;
-SQL
-```
-
-Busca las filas de ONU y OFAC de la misma corrida. Si tienen `fecha_fin` y estado `EXITOSO`, la carga terminó. Para confirmar también la exportación, revisa el mensaje de cierre en `logs/etl_*.log`. Si la tarea falla, consulta ese log y `logs/launchd.stderr.log`. La salida de consola queda en `logs/launchd.stdout.log`.
+El comando muestra si la tarea quedó registrada. Después de una corrida, revisa la [bitácora del ETL](#verificar-una-ejecución). Si la tarea falla, consulta `logs/launchd.stderr.log`. La salida de consola queda en `logs/launchd.stdout.log`.
 
 ### 4. Probar la tarea de forma manual (opcional)
 
@@ -133,6 +163,50 @@ launchctl bootout "gui/$(id -u)/local.onu-ofac.etl" &&
      "$HOME/Library/local.onu-ofac.etl.plist.disabled"
 ```
 
+## Programar la ejecución automática en Linux
+
+Con el servicio `cron` activo, prepara la carpeta de logs, copia la ruta que imprime `pwd -P` y abre el crontab de tu usuario. [Manual de crontab](https://man7.org/linux/man-pages/man5/crontab.5.html)
+
+```bash
+mkdir -p logs
+pwd -P
+crontab -e
+```
+
+Pega esta línea en el editor y reemplaza `/ruta/absoluta/al/proyecto` por la ruta que copiaste. El ETL se ejecutará todos los días a las 7:00 a. m. según la hora del sistema. Si tu conexión requiere `PGHOST`, `PGPORT` o `PGUSER`, añade sus valores al crontab antes de la línea de la tarea.
+
+```cron
+0 7 * * * cd "/ruta/absoluta/al/proyecto" && ./.venv/bin/python main.py >> logs/cron.log 2>&1
+```
+
+Verifica la entrada con `crontab -l`. Usa `crontab -e` para cambiar la hora o quitar esa línea. Consulta `logs/cron.log` si la tarea falla.
+
+## Programar la ejecución automática en Windows
+
+Desde la raíz del proyecto, abre PowerShell y registra una tarea diaria a las 7:00 a. m., hora local. Esta configuración usa tu cuenta de Windows y requiere que tu sesión esté iniciada. Si necesitas `PGHOST`, `PGPORT` o `PGUSER`, configúralas como variables de entorno de usuario de Windows para que estén disponibles fuera de la consola. [Acciones del Programador de tareas](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtaskaction) · [Desencadenadores del Programador de tareas](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/new-scheduledtasktrigger)
+
+```powershell
+$proyecto = (Get-Location).Path
+$python = Join-Path $proyecto '.venv\Scripts\python.exe'
+$usuario = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+$accion = New-ScheduledTaskAction -Execute $python -Argument 'main.py' -WorkingDirectory $proyecto
+$horario = New-ScheduledTaskTrigger -Daily -At ((Get-Date).Date.AddHours(7))
+$cuenta = New-ScheduledTaskPrincipal -UserId $usuario -LogonType Interactive
+Register-ScheduledTask -TaskName 'ONU-OFAC-ETL' -Action $accion -Trigger $horario -Principal $cuenta
+```
+
+Comprueba la última ejecución y la próxima hora programada con `Get-ScheduledTaskInfo -TaskName 'ONU-OFAC-ETL'`. Puedes cambiar el horario o deshabilitar la tarea desde el Programador de tareas. Si falla, consulta el resultado de la tarea y el log del ETL.
+
+## Verificar una ejecución
+
+Esta consulta sirve en las tres plataformas. Muestra la hora de finalización, el estado y la cantidad de sujetos cargados por fuente.
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -d onu_ofac_db -c "SELECT fuente, fecha_inicio, fecha_fin, estado, registros_cargados FROM bitacora_ejecucion ORDER BY fecha_inicio DESC, id DESC LIMIT 10;"
+```
+
+Busca las filas de ONU y OFAC de la misma corrida. Si tienen `fecha_fin` y estado `EXITOSO`, la carga terminó. Para confirmar también la exportación, revisa el mensaje de cierre en `logs/etl_*.log`.
+
 ## Etapas y archivos generados
 
 | Etapa | Qué hace |
@@ -158,6 +232,8 @@ Después de completar la exportación, el ETL intenta enviar al buzón configura
 
 ## Consultas SQL
 
+Usa el mismo comando en Linux, macOS y Windows.
+
 ```bash
 psql -X -v ON_ERROR_STOP=1 -d onu_ofac_db -f sql/querys.sql
 ```
@@ -166,8 +242,16 @@ El script consulta los sujetos por tipo y país de dirección, los sujetos con m
 
 ## Pruebas unitarias
 
+**Linux y macOS**
+
 ```bash
-LC_ALL=C python -B -m unittest discover -s tests -p 'test*.py' -v
+LC_ALL=C ./.venv/bin/python -B -m unittest discover -s tests -p 'test*.py' -v
+```
+
+**Windows (PowerShell)**
+
+```powershell
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -p 'test*.py' -v
 ```
 
 La suite de `tests/test.py` usa fragmentos XML en memoria y cubre reglas de transformación sin conectarse a PostgreSQL, descargar archivos ni enviar correo. Consulta la [salida de las pruebas](docs/resultados_pruebas.txt).

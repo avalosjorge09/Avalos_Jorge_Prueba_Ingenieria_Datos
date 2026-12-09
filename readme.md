@@ -41,6 +41,100 @@ python main.py
 
 **Usa una base destinada a este ETL.** Cada carga exitosa reemplaza los datos de las seis tablas de negocio y reinicia sus secuencias. La ejecución también puede enviar correo.
 
+## Programar la ejecución automática en macOS
+
+La tarea de `launchd` ejecuta el ETL todos los días a las **7:00 a. m., hora local del Mac**. Necesitas una sesión de macOS iniciada, PostgreSQL disponible con la base y las tablas creadas, el entorno `.venv` preparado y acceso a Internet. Ejecuta los comandos desde la raíz del proyecto. [Guía de tareas programadas de Apple](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
+
+### 1. Preparar la configuración
+
+Crea `local.onu-ofac.etl.plist` con las rutas absolutas del proyecto. El archivo indica a `launchd` que use el Python de `.venv` y la raíz del repositorio como directorio de trabajo. Los respaldos, CSV y logs se escriben en las mismas carpetas que en una ejecución manual.
+
+```bash
+.venv/bin/python - <<'PY'
+import plistlib
+from pathlib import Path
+
+proyecto = Path.cwd().resolve()
+configuracion = {
+    "Label": "local.onu-ofac.etl",
+    "ProgramArguments": [
+        str(proyecto / ".venv" / "bin" / "python"),
+        str(proyecto / "main.py"),
+    ],
+    "WorkingDirectory": str(proyecto),
+    "StartCalendarInterval": {"Hour": 7, "Minute": 0},
+    "StandardOutPath": str(proyecto / "logs" / "launchd.stdout.log"),
+    "StandardErrorPath": str(proyecto / "logs" / "launchd.stderr.log"),
+}
+
+with (proyecto / "local.onu-ofac.etl.plist").open("wb") as archivo:
+    plistlib.dump(configuracion, archivo)
+PY
+```
+
+Si tu conexión a PostgreSQL depende de `PGHOST`, `PGPORT` o `PGUSER`, configura esos valores en el diccionario `EnvironmentVariables` del plist. La tarea se ejecuta fuera de la terminal donde exportaste las variables.
+
+### 2. Instalar y activar la tarea
+
+```bash
+mkdir -p "$HOME/Library/LaunchAgents" logs
+plist="$HOME/Library/LaunchAgents/local.onu-ofac.etl.plist"
+cp ./local.onu-ofac.etl.plist "$plist" &&
+  plutil -lint "$plist" &&
+  launchctl bootstrap "gui/$(id -u)" "$plist"
+```
+
+### 3. Comprobar la tarea y la bitácora
+
+```bash
+launchctl print "gui/$(id -u)/local.onu-ofac.etl"
+```
+
+El comando muestra si la tarea quedó registrada. Después de una corrida, consulta las últimas entradas de la bitácora para ver el estado, la hora de finalización y la cantidad de sujetos cargados por fuente.
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -d onu_ofac_db <<'SQL'
+SELECT fuente, fecha_inicio, fecha_fin, estado, registros_cargados
+FROM bitacora_ejecucion
+ORDER BY fecha_inicio DESC, id DESC
+LIMIT 10;
+SQL
+```
+
+Busca las filas de ONU y OFAC de la misma corrida. Si tienen `fecha_fin` y estado `EXITOSO`, la carga terminó. Para confirmar también la exportación, revisa el mensaje de cierre en `logs/etl_*.log`. Si la tarea falla, consulta ese log y `logs/launchd.stderr.log`. La salida de consola queda en `logs/launchd.stdout.log`.
+
+### 4. Probar la tarea de forma manual (opcional)
+
+**Este comando inicia una corrida real.** Descarga los XML, reemplaza los datos de las tablas de negocio, actualiza los CSV y puede enviar el correo configurado.
+
+```bash
+launchctl kickstart "gui/$(id -u)/local.onu-ofac.etl"
+```
+
+### 5. Cambiar la hora o desactivar la programación
+
+Para cambiar el horario, descarga la tarea, edita la copia instalada y vuelve a cargarla. El siguiente ejemplo cambia la hora a las 8:30 a. m.
+
+```bash
+dominio="gui/$(id -u)"
+plist="$HOME/Library/LaunchAgents/local.onu-ofac.etl.plist"
+launchctl bootout "$dominio/local.onu-ofac.etl" &&
+  plutil -replace StartCalendarInterval.Hour -integer 8 "$plist" &&
+  plutil -replace StartCalendarInterval.Minute -integer 30 "$plist" &&
+  plutil -lint "$plist" &&
+  launchctl bootstrap "$dominio" "$plist"
+```
+
+Para desactivar la programación, descarga la tarea y mueve el archivo fuera de `LaunchAgents`, de modo que macOS no lo cargue en el próximo inicio de sesión.
+
+```bash
+launchctl bootout "gui/$(id -u)/local.onu-ofac.etl" &&
+  mv "$HOME/Library/LaunchAgents/local.onu-ofac.etl.plist" \
+     "$HOME/Library/local.onu-ofac.etl.plist.disabled"
+```
+
+## Etapas y archivos generados
+
 | Etapa | Qué hace |
 | --- | --- |
 | Extracción | Descarga los XML, quita los espacios de nombres de las etiquetas en memoria y valida las estructuras esperadas. Para OFAC compara los registros leídos con el total declarado. |

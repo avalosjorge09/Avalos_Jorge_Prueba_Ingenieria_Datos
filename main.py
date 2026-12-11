@@ -22,10 +22,8 @@ from src.exportacion import exportar_datos
 
 def main():
 
-    configurar_logging()
-
     inicio = datetime.now()
-    etapa = "Inicio"
+    etapa = "Configuración del registro"
 
     conexion_control = None
     ejecuciones = {}
@@ -46,10 +44,13 @@ def main():
 
     try:
 
+        configurar_logging()
         logging.info("Inicio proceso ETL\n")
 
+        etapa = "Conexión a PostgreSQL"
         conexion_control = conectar_bd()
 
+        etapa = "Inicio de bitácora"
         for fuente in ["ONU", "OFAC"]:
             ejecuciones[fuente] = iniciar_bitacora(
                 conexion_control,
@@ -285,79 +286,58 @@ def main():
         logging.exception("Error en el proceso ETL: %s", error)
 
         if conexion_control is not None:
+            try:
+                conexion_control.rollback()
 
-            conexion_control.rollback()
-
-            for fuente, id_ejecucion in ejecuciones.items():
-
-                try:
-
-                    finalizar_bitacora(
-                        conexion_control,
-                        id_ejecucion,
-                        "ERROR",
-                        archivos[fuente],
-                        entradas[fuente],
-                        cargados[fuente],
-                        descartados[fuente],
-                        duplicados[fuente],
-                        str(error)
-                    )
-
-                except Exception:
-
-                    conexion_control.rollback()
-
-                    logging.exception(
-                        "No se pudo actualizar la bitácora"
-                    )
-
-                    duracion = datetime.now() - inicio
-
-                    cuerpo = f"""
-
-                    <p><b>Etapa afectada:</b> {escape(etapa)}</p>
-
-                    <p><b>Tipo de error:</b> {escape(type(error).__name__)}</p>
-
-                    <p><b>Detalle del error:</b></p>
-
-                    <div style="background-color: #fee2e2;
-                                padding: 15px;
-                                color: #991b1b;">
-
-                        {escape(str(error))}
-
-                    </div>
-
-                    <p><b>Duración:</b> {str(duracion).split(".")[0]}</p>
-
-                    <p>
-                        Se recomienda consultar el archivo logs/etl.log
-                        y la bitácora de ejecución.
-                    </p>
-
-                    """
-
+                for fuente, id_ejecucion in ejecuciones.items():
                     try:
-
-                        enviar_correo(
+                        finalizar_bitacora(
+                            conexion_control,
+                            id_ejecucion,
                             "ERROR",
-                            "ETL ONU - OFAC | Error de ejecución",
-                            cuerpo
+                            archivos[fuente],
+                            entradas[fuente],
+                            cargados[fuente],
+                            descartados[fuente],
+                            duplicados[fuente],
+                            str(error)
                         )
-
                     except Exception:
-
                         logging.exception(
-                            "No se pudo enviar la notificación de error"
+                            "No se pudo actualizar la bitácora de %s", fuente
                         )
+                        conexion_control.rollback()
+            except Exception:
+                logging.exception("No se pudo revertir la conexión de bitácora")
+
+        try:
+            duracion = datetime.now() - inicio
+            cuerpo = f"""
+            <p><b>Etapa afectada:</b> {escape(etapa)}</p>
+            <p><b>Tipo de error:</b> {escape(type(error).__name__)}</p>
+            <p><b>Detalle del error:</b></p>
+            <div style="background-color: #fee2e2; padding: 25px;">
+                {escape(str(error))}
+            </div>
+            <p><b>Duración:</b> {str(duracion).split(".")[0]}</p>
+            <p>Consulta el log de la corrida en logs/etl_*.log y la bitácora de ejecución.</p>
+            """
+            enviar_correo(
+                "ERROR",
+                "ETL ONU - OFAC | Error de ejecución",
+                cuerpo
+            )
+        except Exception:
+            logging.exception("No se pudo enviar la notificación de error")
 
         raise
-    
+
     finally:
         if conexion_control is not None:
-            conexion_control.close()
+            try:
+                conexion_control.close()
+            except Exception:
+                logging.exception("No se pudo cerrar la conexión de bitácora")
 
 if __name__ == "__main__":
     main()

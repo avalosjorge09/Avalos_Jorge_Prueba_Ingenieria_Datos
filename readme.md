@@ -258,6 +258,6 @@ La suite de `tests/test.py` usa fragmentos XML en memoria y cubre reglas de tran
 
 ## Alcance y resultados
 
-El ETL identifica sujetos por fuente e identificador de origen. La coincidencia de un nombre o alias entre listas requiere revisión. La carga incluye cinco clases de datos relacionados. Campos del XML como los documentos de identidad de OFAC quedan fuera del modelo. El envío de alerta por error está dentro del manejo de un fallo al actualizar la bitácora, por lo que puede faltar para otros errores.
+El ETL identifica sujetos por fuente e identificador de origen. La coincidencia de un nombre o alias entre listas requiere revisión. La carga incluye cinco clases de datos relacionados. Campos del XML como los documentos de identidad de OFAC quedan fuera del modelo. Si una etapa falla, el ETL intenta enviar un correo de error aunque PostgreSQL no esté disponible. Si el envío también falla, registra ese fallo y vuelve a lanzar el error original.
 
 El [informe de resultados](docs/Informe_resultados.docx) documenta la corrida local del 8 de diciembre de 2026, las reglas de calidad y las limitaciones observadas.
